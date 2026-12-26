@@ -72,6 +72,20 @@ class CommandLineTest(SessionTest):
         self.assert_next(RELEASED)
         self.assertEqual(app.wait(timeout=20), 0)
 
+    def test_only_one_instance_runs(self):
+        first = self.start()
+        self.assert_next(SUSPEND_AND_IDLE)
+        others = [self.start() for _ in range(4)]
+        self.assertEqual([other.wait(timeout=20) for other in others], [0] * 4)
+        self.assertIsNone(first.poll())
+        self.assert_silent()
+
+    def test_simultaneous_starts_leave_one_instance(self):
+        apps = [self.start() for _ in range(5)]
+        self.assert_next(SUSPEND_AND_IDLE)
+        self.assert_silent()
+        self.assertEqual(sum(app.poll() is None for app in apps), 1)
+
     def test_version(self):
         result = subprocess.run([*APP, "--version"], capture_output=True, text=True, check=True)
         self.assertRegex(result.stdout, r"^Caffeine Mint \d+\.\d+\.\d+ \([\w-]+\)\n$")
