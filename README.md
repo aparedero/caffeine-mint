@@ -1,5 +1,9 @@
 # Caffeine Mint
 
+<p align="center">
+  <img src="icon.svg" alt="Caffeine Mint" width="160">
+</p>
+
 A tray icon that stops Cinnamon and GNOME from suspending or locking the computer
 when it is idle.
 

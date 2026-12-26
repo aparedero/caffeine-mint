@@ -1,5 +1,9 @@
 # Caffeine Mint
 
+<p align="center">
+  <img src="icon.svg" alt="Caffeine Mint" width="160">
+</p>
+
 Icono de bandeja que evita que Cinnamon y GNOME suspendan o bloqueen el equipo
 por inactividad.
 
