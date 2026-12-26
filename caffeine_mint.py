@@ -12,7 +12,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, Gio, GLib, Gtk
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 COMMIT = "dev"
 APP_ID = "io.github.aparedero.CaffeineMint"
 PROFILE = "github.com/aparedero"

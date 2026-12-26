@@ -1,0 +1,11 @@
+Package: caffeine-mint
+Version: @VERSION@
+Architecture: all
+Maintainer: Alejandro Paredero <20164509+aparedero@users.noreply.github.com>
+Depends: python3, python3-gi, gir1.2-gtk-3.0, librsvg2-common, gir1.2-ayatanaappindicator3-0.1 | gir1.2-xapp-1.0
+Section: utils
+Priority: optional
+Homepage: https://github.com/aparedero/caffeine-mint
+Description: tray icon that keeps the computer awake
+ Stops Cinnamon and GNOME from suspending or locking the computer when it is
+ idle. It can be switched on and off from the tray, or kept on for a set time.

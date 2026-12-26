@@ -11,13 +11,17 @@ when it is idle.
 
 ## Install
 
-Download `caffeine-mint` from the [latest release][release], then:
+Download the `.deb` from the [latest release][release] and open it, or:
 
-    sudo install -m 755 caffeine-mint /usr/local/bin/
+    sudo apt install ./caffeine-mint_*_all.deb
 
-Linux Mint already has everything it needs. On GNOME, install
-`gir1.2-ayatanaappindicator3-0.1` and enable the AppIndicator extension (Ubuntu
-ships with it).
+It adds Caffeine Mint to the applications menu. To start it with your session,
+add it in Startup Applications. GNOME also needs the AppIndicator extension
+(Ubuntu ships with it).
+
+To run it without installing, download `caffeine-mint` instead and make it
+executable. Linux Mint already has everything it needs; on GNOME, install
+`gir1.2-ayatanaappindicator3-0.1`.
 
 ## Use
 

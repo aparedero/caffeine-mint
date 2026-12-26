@@ -45,11 +45,13 @@ jobs:
         if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/caffeine-mint
+          subject-path: |
+            dist/caffeine-mint
+            dist/*.deb
       - name: Create the draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/caffeine-mint dist/SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" dist/*.deb dist/caffeine-mint dist/SHA256SUMS \
             --verify-tag --draft --generate-notes --title "Caffeine Mint $GITHUB_REF_NAME"

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Caffeine Mint
+Comment=Keep the computer awake and unlocked
+Comment[es]=Mantiene el equipo encendido y sin bloquear
+Exec=caffeine-mint
+Icon=caffeine-mint
+Categories=Utility;
+Keywords=caffeine;suspend;lock;screen;power;
+Keywords[es]=cafeína;suspender;bloqueo;pantalla;energía;
+Terminal=false
