@@ -26,20 +26,28 @@ executable. Linux Mint already has everything it needs; on GNOME, install
 ## Use
 
     caffeine-mint          # start and keep the computer awake
+    caffeine-mint --lid    # also with the lid closed
     caffeine-mint --off    # start switched off
     caffeine-mint --quit
 
 A full coffee pot means on, an empty one means off. On Cinnamon, left-click to
 switch and right-click for the menu. On GNOME, any click opens the menu. The
-menu can also keep the computer awake for a set time.
+menu can also keep the computer awake for a set time, up to a day.
 
-With an instance already running, `--on` and `--off` switch it.
+With an instance already running, `--on`, `--lid` and `--off` switch it.
 
 The interface follows the system language: Spanish or English. To force one:
 
     LANGUAGE=es caffeine-mint
 
-Closing the lid, suspending and locking by hand still work.
+Suspending and locking by hand still work, and so does closing the lid, unless
+you choose "Stay awake with the lid closed" in the menu. That choice is
+forgotten when you quit. **Don't put the laptop in a bag with it on**: it keeps
+running, gets hot and drains the battery.
+
+Cinnamon has no other way to ignore the lid, so meanwhile its lid setting reads
+"Do nothing". Caffeine Mint puts your setting back when it is switched off or
+closed, or the next time it starts if the power was cut.
 
 ## Develop
 

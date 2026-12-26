@@ -4,7 +4,9 @@
 """Tray icon that keeps the computer awake and unlocked on Cinnamon and GNOME."""
 import os
 import signal
+import subprocess
 import sys
+from pathlib import Path
 
 import gi
 
@@ -12,7 +14,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, Gio, GLib, Gtk
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 COMMIT = "dev"
 APP_ID = "io.github.aparedero.CaffeineMint"
 PROFILE = "github.com/aparedero"
@@ -33,15 +35,31 @@ ICONS = {
     "caffeine-mint-off": ICON.format(stroke="#a0a0a0", fill="none"),
 }
 
+POWER_SCHEMA = "org.cinnamon.settings-daemon.plugins.power"
+LID_ACTIONS = ("lid-close-ac-action", "lid-close-battery-action")
+LID_STATE = os.path.join(GLib.get_user_state_dir(), "caffeine-mint", "lid-actions")
+# Waits for its input to close, which also happens if the app is killed.
+RESTORE_LID = """read -r _
+gsettings set "$1" "$2" "$4"
+gsettings set "$1" "$3" "$5"
+rm -f "$6"
+"""
+
 DURATIONS = {"30 minutes": 30, "1 hour": 60, "2 hours": 120, "4 hours": 240}
 
 SPANISH = {
     "Keep awake": "Mantener activo",
     "Keep awake for": "Mantener activo durante",
+    "Stay awake with the lid closed": "Seguir activo con la tapa cerrada",
     "30 minutes": "30 minutos",
     "1 hour": "1 hora",
     "2 hours": "2 horas",
     "4 hours": "4 horas",
+    "Other…": "Otro tiempo…",
+    "Hours": "Horas",
+    "Minutes": "Minutos",
+    "Cancel": "Cancelar",
+    "Start": "Empezar",
     "About": "Acerca de",
     "Quit": "Salir",
     "On": "Activo",
@@ -52,6 +70,9 @@ SPANISH = {
     "Keep the computer awake (default)": "Mantener el equipo activo (por defecto)",
     "Start switched off, or switch off the running instance":
         "Arrancar desactivado, o desactivar la instancia abierta",
+    "Keep the computer awake, also with the lid closed":
+        "Mantener el equipo activo, también con la tapa cerrada",
+    "The system refused to ignore the lid": "El sistema se ha negado a ignorar la tapa",
     "Close the running instance": "Cerrar la instancia abierta",
     "Show the version": "Mostrar la versión",
     "Install gir1.2-xapp-1.0 or gir1.2-ayatanaappindicator3-0.1":
@@ -134,11 +155,101 @@ def create_tray(menu, on_click):
     sys.exit(_("Install gir1.2-xapp-1.0 or gir1.2-ayatanaappindicator3-0.1"))
 
 
+class Lid:
+    """Keeps the computer running with the lid closed.
+
+    logind honours a lock, but Cinnamon suspends on its own and only obeys its settings.
+    """
+
+    def __init__(self):
+        self.lock = None
+        self.restorer = None
+        self.settings = None
+        on_cinnamon = "Cinnamon" in os.environ.get("XDG_CURRENT_DESKTOP", "")
+        if on_cinnamon and Gio.SettingsSchemaSource.get_default().lookup(POWER_SCHEMA, True):
+            self.settings = Gio.Settings.new(POWER_SCHEMA)
+            self.recover()
+
+    def recover(self):
+        """Undo what a power cut left behind."""
+        try:
+            with open(LID_STATE, encoding="utf-8") as file:
+                actions = file.read().split()
+        except FileNotFoundError:
+            return
+        self.set_actions(actions)
+        Path(LID_STATE).unlink(missing_ok=True)
+
+    def set_actions(self, actions):
+        for key, action in zip(LID_ACTIONS, actions, strict=False):
+            self.settings.set_string(key, action)
+        Gio.Settings.sync()
+
+    def ignore(self):
+        if self.lock is not None:
+            return
+        reply, fds = Gio.bus_get_sync(Gio.BusType.SYSTEM).call_with_unix_fd_list_sync(
+            "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager",
+            "Inhibit",
+            GLib.Variant("(ssss)", ("handle-lid-switch", "Caffeine Mint",
+                                    _("Keeps the computer awake and unlocked"), "block")),
+            GLib.VariantType("(h)"), Gio.DBusCallFlags.NONE, -1, None, None)
+        self.lock = fds.get(reply.unpack()[0])
+        if self.settings:
+            self.disable_cinnamon_actions()
+
+    def disable_cinnamon_actions(self):
+        actions = [self.settings.get_string(key) for key in LID_ACTIONS]
+        os.makedirs(os.path.dirname(LID_STATE), exist_ok=True)
+        GLib.file_set_contents(LID_STATE, " ".join(actions).encode())
+        self.restorer = subprocess.Popen(
+            ["/bin/sh", "-c", RESTORE_LID, "sh", POWER_SCHEMA, *LID_ACTIONS, *actions, LID_STATE],
+            stdin=subprocess.PIPE, start_new_session=True)
+        self.set_actions(["nothing", "nothing"])
+
+    def restore(self):
+        if self.restorer:
+            self.restorer.communicate()
+            self.restorer = None
+        if self.lock is not None:
+            os.close(self.lock)
+            self.lock = None
+
+
+class DurationDialog(Gtk.Dialog):
+    def __init__(self):
+        super().__init__(title=_("Keep awake for"), icon_name="caffeine-mint", resizable=False)
+        self.add_button(_("Cancel"), Gtk.ResponseType.CANCEL)
+        self.add_button(_("Start"), Gtk.ResponseType.OK)
+        self.set_default_response(Gtk.ResponseType.OK)
+        grid = Gtk.Grid(margin=18, row_spacing=6, column_spacing=12)
+        self.hours = self.add_field(grid, 0, _("Hours"), 23)
+        self.minutes = self.add_field(grid, 1, _("Minutes"), 59)
+        self.hours.set_value(1)
+        self.get_content_area().add(grid)
+        self.show_all()
+
+    def add_field(self, grid, row, text, maximum):
+        field = Gtk.SpinButton.new_with_range(0, maximum, 1)
+        field.set_activates_default(True)
+        field.connect("value-changed", self.on_changed)
+        grid.attach(Gtk.Label(label=text, xalign=0), 0, row, 1, 1)
+        grid.attach(field, 1, row, 1, 1)
+        return field
+
+    def on_changed(self, _field):
+        self.set_response_sensitive(Gtk.ResponseType.OK, self.total() > 0)
+
+    def total(self):
+        return self.hours.get_value_as_int() * 60 + self.minutes.get_value_as_int()
+
+
 class App(Gtk.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         for name, description in (
             ("on", _("Keep the computer awake (default)")),
+            ("lid", _("Keep the computer awake, also with the lid closed")),
             ("off", _("Start switched off, or switch off the running instance")),
             ("quit", _("Close the running instance")),
             ("version", _("Show the version")),
@@ -148,6 +259,8 @@ class App(Gtk.Application):
         self.cookie = 0
         self.timer = 0
         self.about = None
+        self.duration = None
+        self.lid = None
 
     def do_handle_local_options(self, options):
         if options.contains("version"):
@@ -158,6 +271,7 @@ class App(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
         write_icons()
+        self.lid = Lid()
         self.tray = create_tray(self.build_menu(), self.toggle)
         self.update(_("Off"))
         self.hold()
@@ -171,10 +285,14 @@ class App(Gtk.Application):
         elif options.contains("off"):
             self.switch_off()
         else:
+            if options.contains("lid"):
+                self.lid_check.set_active(True)
             self.switch_on()
         return 0
 
     def do_shutdown(self):
+        if self.lid:
+            self.lid.restore()
         self.release_inhibitor()
         Gtk.Application.do_shutdown(self)
 
@@ -182,12 +300,16 @@ class App(Gtk.Application):
         durations = Gtk.Menu()
         for label, minutes in DURATIONS.items():
             self.add_item(durations, _(label), self.switch_on, minutes)
+        self.add_item(durations, _("Other…"), self.ask_duration)
 
         menu = Gtk.Menu()
         self.check = Gtk.CheckMenuItem(label=_("Keep awake"))
         self.check_handler = self.check.connect("toggled", lambda _item: self.toggle())
         menu.append(self.check)
         menu.append(Gtk.MenuItem(label=_("Keep awake for"), submenu=durations))
+        self.lid_check = Gtk.CheckMenuItem(label=_("Stay awake with the lid closed"))
+        self.lid_check.connect("toggled", lambda _item: self.update_lid())
+        menu.append(self.lid_check)
         menu.append(Gtk.SeparatorMenuItem())
         self.add_item(menu, _("About"), self.show_about)
         self.add_item(menu, _("Quit"), self.quit)
@@ -216,6 +338,7 @@ class App(Gtk.Application):
         if not self.cookie:
             self.update(_("The session manager refused the request"))
             return
+        self.update_lid()
         if minutes is None:
             self.update(_("On"))
             return
@@ -225,8 +348,19 @@ class App(Gtk.Application):
 
     def switch_off(self):
         self.cancel_timer()
+        self.lid.restore()
         self.release_inhibitor()
         self.update(_("Off"))
+
+    def update_lid(self):
+        if not (self.cookie and self.lid_check.get_active()):
+            self.lid.restore()
+            return
+        try:
+            self.lid.ignore()
+        except GLib.Error as error:
+            print(_("The system refused to ignore the lid"), error.message, sep=": ", file=sys.stderr)
+            self.lid_check.set_active(False)
 
     def release_inhibitor(self):
         if self.cookie:
@@ -248,6 +382,19 @@ class App(Gtk.Application):
             self.check.set_active(bool(self.cookie))
         icon = "caffeine-mint-on" if self.cookie else "caffeine-mint-off"
         self.tray.update(icon, f"Caffeine Mint: {status}")
+
+    def ask_duration(self):
+        if not self.duration:
+            self.duration = DurationDialog()
+            self.duration.connect("response", self.on_duration)
+        self.duration.present()
+
+    def on_duration(self, dialog, response):
+        minutes = dialog.total()
+        dialog.destroy()
+        self.duration = None
+        if response == Gtk.ResponseType.OK:
+            self.switch_on(minutes)
 
     def show_about(self):
         if self.about:

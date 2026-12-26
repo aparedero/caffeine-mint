@@ -1,0 +1,6 @@
+<schemalist>
+  <schema id="org.cinnamon.settings-daemon.plugins.power" path="/org/cinnamon/settings-daemon/plugins/power/">
+    <key name="lid-close-ac-action" type="s"><default>'suspend'</default></key>
+    <key name="lid-close-battery-action" type="s"><default>'suspend'</default></key>
+  </schema>
+</schemalist>

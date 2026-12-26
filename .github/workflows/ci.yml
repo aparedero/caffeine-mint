@@ -46,7 +46,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends \
-            python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 librsvg2-common xvfb xauth dbus
+            python3-gi gir1.2-gtk-3.0 gir1.2-xapp-1.0 libglib2.0-bin librsvg2-common xvfb xauth dbus
       - run: dbus-run-session -- xvfb-run -a /usr/bin/python3 -m unittest discover -s tests -v
 
   package:
