@@ -4,52 +4,59 @@
   <img src="icon.svg" alt="Caffeine Mint" width="160">
 </p>
 
-A tray icon that stops Cinnamon and GNOME from suspending or locking the computer
-when it is idle.
+Tray icon for Cinnamon and GNOME. While it is on, the computer does not suspend
+or lock the screen when idle.
 
 [Español](README.es.md)
 
 ## Install
 
-Download the `.deb` from the [latest release][release] and open it, or:
+Download the `.deb` from the [latest release][release] and open it, or install
+it from a terminal:
 
     sudo apt install ./caffeine-mint_*_all.deb
 
-It adds Caffeine Mint to the applications menu. To start it with your session,
-add it in Startup Applications. GNOME also needs the AppIndicator extension
-(Ubuntu ships with it).
+To open it at login, add it to Startup Applications.
 
-To run it without installing, download `caffeine-mint` instead and make it
-executable. Linux Mint already has everything it needs; on GNOME, install
-`gir1.2-ayatanaappindicator3-0.1`.
+GNOME needs the AppIndicator extension, which Ubuntu already includes.
 
-## Use
+Releases also include a `caffeine-mint` script that runs without installing. On
+GNOME it needs the `gir1.2-ayatanaappindicator3-0.1` package.
 
-    caffeine-mint          # start and keep the computer awake
-    caffeine-mint --lid    # also with the lid closed
-    caffeine-mint --off    # start switched off
+## Usage
+
+Caffeine Mint turns on when you open it. The coffee pot in the tray is empty when
+it is off.
+
+On Cinnamon, left-click the icon to turn it on or off, and right-click it to open
+the menu. On GNOME, both buttons open the menu.
+
+Use "Keep awake for" in the menu to have it turn off after a while.
+
+### Laptop lid
+
+Closing the lid suspends the laptop as usual. To avoid that, select "Stay awake
+with the lid closed" in the menu. You have to select it again each time you open
+Caffeine Mint. Turn it off before you put the laptop in a bag, or it may overheat.
+
+On Cinnamon, this changes the lid action in Power Management to "Do nothing". Your
+previous setting comes back when you turn Caffeine Mint off or quit. After a power
+cut, open Caffeine Mint again to restore it.
+
+### Command line
+
+    caffeine-mint          # open and turn on
+    caffeine-mint --lid    # same, and ignore the lid
+    caffeine-mint --off    # open turned off
     caffeine-mint --quit
 
-A full coffee pot means on, an empty one means off. On Cinnamon, left-click to
-switch and right-click for the menu. On GNOME, any click opens the menu. The
-menu can also keep the computer awake for a set time, up to a day.
+If Caffeine Mint is already open, `--lid` and `--off` change its state.
 
-With an instance already running, `--on`, `--lid` and `--off` switch it.
-
-The interface follows the system language: Spanish or English. To force one:
+It is available in English and Spanish, and uses the system language. To change it:
 
     LANGUAGE=es caffeine-mint
 
-Suspending and locking by hand still work, and so does closing the lid, unless
-you choose "Stay awake with the lid closed" in the menu. That choice is
-forgotten when you quit. **Don't put the laptop in a bag with it on**: it keeps
-running, gets hot and drains the battery.
-
-Cinnamon has no other way to ignore the lid, so meanwhile its lid setting reads
-"Do nothing". Caffeine Mint puts your setting back when it is switched off or
-closed, or the next time it starts if the power was cut.
-
-## Develop
+## Development
 
     ./caffeine_mint.py
     GVFS_DISABLE_FUSE=1 dbus-run-session -- xvfb-run -a python3 -m unittest discover -s tests

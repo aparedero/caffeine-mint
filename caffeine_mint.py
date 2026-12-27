@@ -37,8 +37,8 @@ ICONS = {
 
 POWER_SCHEMA = "org.cinnamon.settings-daemon.plugins.power"
 LID_ACTIONS = ("lid-close-ac-action", "lid-close-battery-action")
-LID_STATE = os.path.join(GLib.get_user_state_dir(), "caffeine-mint", "lid-actions")
-# Waits for its input to close, which also happens if the app is killed.
+LID_STATE = Path(GLib.get_user_state_dir(), "caffeine-mint", "lid-actions")
+# "read" returns when the app closes the pipe or dies.
 RESTORE_LID = """read -r _
 gsettings set "$1" "$2" "$4"
 gsettings set "$1" "$3" "$5"
@@ -126,7 +126,7 @@ class XAppTray:
 
 
 class IndicatorTray:
-    """GNOME's AppIndicator extension only opens the menu; it has no click event."""
+    """Has no click event: the AppIndicator extension always opens the menu."""
 
     def __init__(self, menu, _on_click):
         gi.require_version("AyatanaAppIndicator3", "0.1")
@@ -156,10 +156,7 @@ def create_tray(menu, on_click):
 
 
 class Lid:
-    """Keeps the computer running with the lid closed.
-
-    logind honours a lock, but Cinnamon suspends on its own and only obeys its settings.
-    """
+    """Cinnamon suspends even if logind's lid switch is inhibited, so its settings change too."""
 
     def __init__(self):
         self.lock = None
@@ -171,14 +168,12 @@ class Lid:
             self.recover()
 
     def recover(self):
-        """Undo what a power cut left behind."""
         try:
-            with open(LID_STATE, encoding="utf-8") as file:
-                actions = file.read().split()
+            actions = LID_STATE.read_text().split()
         except FileNotFoundError:
             return
         self.set_actions(actions)
-        Path(LID_STATE).unlink(missing_ok=True)
+        LID_STATE.unlink(missing_ok=True)
 
     def set_actions(self, actions):
         for key, action in zip(LID_ACTIONS, actions, strict=False):
@@ -200,8 +195,8 @@ class Lid:
 
     def disable_cinnamon_actions(self):
         actions = [self.settings.get_string(key) for key in LID_ACTIONS]
-        os.makedirs(os.path.dirname(LID_STATE), exist_ok=True)
-        GLib.file_set_contents(LID_STATE, " ".join(actions).encode())
+        LID_STATE.parent.mkdir(parents=True, exist_ok=True)
+        GLib.file_set_contents(str(LID_STATE), " ".join(actions).encode())
         self.restorer = subprocess.Popen(
             ["/bin/sh", "-c", RESTORE_LID, "sh", POWER_SCHEMA, *LID_ACTIONS, *actions, LID_STATE],
             stdin=subprocess.PIPE, start_new_session=True)
@@ -260,7 +255,6 @@ class App(Gtk.Application):
         self.timer = 0
         self.about = None
         self.duration = None
-        self.lid = None
 
     def do_handle_local_options(self, options):
         if options.contains("version"):
@@ -291,8 +285,7 @@ class App(Gtk.Application):
         return 0
 
     def do_shutdown(self):
-        if self.lid:
-            self.lid.restore()
+        self.lid.restore()
         self.release_inhibitor()
         Gtk.Application.do_shutdown(self)
 

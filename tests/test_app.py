@@ -19,7 +19,7 @@ OK = caffeine_mint.Gtk.ResponseType.OK
 CANCEL = caffeine_mint.Gtk.ResponseType.CANCEL
 LID = "lid handle-lid-switch block"
 LID_RELEASED = "lid released"
-POWER = "org.cinnamon.settings-daemon.plugins.power"
+POWER = caffeine_mint.POWER_SCHEMA
 
 
 class SessionTest(unittest.TestCase):
@@ -92,7 +92,7 @@ class CommandLineTest(SessionTest):
 
 
 class LidTest(SessionTest):
-    """Runs against throwaway settings and a fake logind, never the real ones."""
+    """Uses temporary settings and a fake logind."""
 
     def setUp(self):
         directory = tempfile.TemporaryDirectory()

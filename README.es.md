@@ -4,50 +4,63 @@
   <img src="icon.svg" alt="Caffeine Mint" width="160">
 </p>
 
-Icono de bandeja que evita que Cinnamon y GNOME suspendan o bloqueen el equipo
-por inactividad.
+Icono de bandeja para Cinnamon y GNOME. Mientras está activado, el equipo no se
+suspende ni bloquea la pantalla por inactividad.
 
 [English](README.md)
 
-## Instalar
+## Instalación
 
-Descarga el `.deb` de la [última versión][release] y ábrelo, o ejecuta:
+Descarga el `.deb` de la [última versión][release] y ábrelo, o instálalo desde un
+terminal:
 
     sudo apt install ./caffeine-mint_*_all.deb
 
-Añade Caffeine Mint al menú de aplicaciones. Para que arranque con la sesión,
-añádelo en «Aplicaciones al inicio». GNOME necesita además la extensión
-AppIndicator (Ubuntu ya la incluye).
+Para que se abra al iniciar sesión, añádelo a «Aplicaciones al inicio».
 
-Para usarlo sin instalar, descarga `caffeine-mint` y dale permiso de ejecución.
-Linux Mint ya trae todo lo necesario; en GNOME, instala
-`gir1.2-ayatanaappindicator3-0.1`.
+GNOME necesita la extensión AppIndicator, que Ubuntu ya incluye.
 
-## Usar
+Con cada versión se publica también un script, `caffeine-mint`, que funciona sin
+instalar nada. En GNOME necesita el paquete `gir1.2-ayatanaappindicator3-0.1`.
 
-    caffeine-mint          # arranca y mantiene el equipo activo
-    caffeine-mint --lid    # también con la tapa cerrada
-    caffeine-mint --off    # arranca desactivado
-    caffeine-mint --quit
+## Uso
 
-Cafetera llena: activo. Cafetera vacía: inactivo. En Cinnamon, el clic izquierdo
-activa o desactiva y el derecho abre el menú. En GNOME, cualquier clic abre el
-menú, que también permite activarlo durante el tiempo que elijas, hasta un día.
+Caffeine Mint se activa al abrirlo. Cuando está desactivado, la cafetera de la
+bandeja aparece vacía.
 
-Si ya está abierto, `--on`, `--lid` y `--off` cambian su estado.
+En Cinnamon, haz clic izquierdo en el icono para activarlo o desactivarlo, y clic
+derecho para abrir el menú. En GNOME, los dos botones abren el menú.
 
-La interfaz sigue el idioma del sistema: español o inglés. Para forzar uno:
+Con «Mantener activo durante», en el menú, se desactiva solo al cabo de un tiempo.
 
-    LANGUAGE=es caffeine-mint
+### Tapa del portátil
 
-Suspender o bloquear a mano sigue funcionando, y cerrar la tapa también, salvo
-que elijas «Seguir activo con la tapa cerrada» en el menú. Al salir se olvida
-esa elección. **No guardes el portátil en una mochila con ella activada**: sigue
-encendido, se calienta y gasta batería.
+Al cerrar la tapa, el portátil se suspende como siempre. Para evitarlo, marca
+«Seguir activo con la tapa cerrada» en el menú. Hay que marcarlo cada vez que se
+abre Caffeine Mint. Desactívalo antes de guardar el portátil en una mochila, porque
+podría sobrecalentarse.
 
-Cinnamon no ofrece otra forma de ignorar la tapa, así que mientras tanto su
-ajuste aparece como «No hacer nada». Caffeine Mint recupera el tuyo al
-desactivarse o cerrarse, o la próxima vez que arranque si hubo un corte de luz.
+En Cinnamon, esta opción cambia a «No hacer nada» la acción de la tapa en la
+configuración de energía. El ajuste anterior vuelve al desactivar Caffeine Mint o
+salir. Si se va la luz, abre de nuevo Caffeine Mint para recuperarlo.
+
+### Línea de órdenes
+
+    caffeine-mint          # abrir y activar
+    caffeine-mint --lid    # lo mismo, ignorando la tapa
+    caffeine-mint --off    # abrir desactivado
+    caffeine-mint --quit   # salir
+
+Si Caffeine Mint ya está abierto, `--lid` y `--off` cambian su estado.
+
+Está en español e inglés, y usa el idioma del sistema. Para cambiarlo:
+
+    LANGUAGE=en caffeine-mint
+
+## Desarrollo
+
+    ./caffeine_mint.py
+    GVFS_DISABLE_FUSE=1 dbus-run-session -- xvfb-run -a python3 -m unittest discover -s tests
 
 ## Licencia
 
