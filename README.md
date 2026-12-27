@@ -5,7 +5,7 @@
 </p>
 
 Tray icon for Cinnamon and GNOME. While it is on, the computer does not suspend
-or lock the screen when idle.
+or lock the screen when idle or when you close the lid.
 
 [Español](README.es.md)
 
@@ -35,22 +35,25 @@ Use "Keep awake for" in the menu to have it turn off after a while.
 
 ### Laptop lid
 
-Closing the lid suspends the laptop as usual. To avoid that, select "Stay awake
-with the lid closed" in the menu. You have to select it again each time you open
-Caffeine Mint. Turn it off before you put the laptop in a bag, or it may overheat.
+The laptop keeps running with the lid closed. Turn Caffeine Mint off before you put
+it in a bag, or it may overheat.
 
-On Cinnamon, this changes the lid action in Power Management to "Do nothing". Your
-previous setting comes back when you turn Caffeine Mint off or quit. After a power
-cut, open Caffeine Mint again to restore it.
+If you want the lid to suspend the laptop as usual, deselect "Stay awake with the
+lid closed" in the menu, or open it with `--no-lid`. The menu option is selected
+again the next time you open Caffeine Mint.
+
+On Cinnamon, ignoring the lid changes the lid action in Power Management to "Do
+nothing". Your previous setting comes back when you turn Caffeine Mint off or
+quit. After a power cut, open Caffeine Mint again to restore it.
 
 ### Command line
 
-    caffeine-mint          # open and turn on
-    caffeine-mint --lid    # same, and ignore the lid
-    caffeine-mint --off    # open turned off
+    caffeine-mint             # open and turn on
+    caffeine-mint --no-lid    # same, but suspend when the lid is closed
+    caffeine-mint --off       # open turned off
     caffeine-mint --quit
 
-If Caffeine Mint is already open, `--lid` and `--off` change its state.
+If Caffeine Mint is already open, `--lid`, `--no-lid` and `--off` change its state.
 
 It is available in English and Spanish, and uses the system language. To change it:
 

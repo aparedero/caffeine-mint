@@ -14,7 +14,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, Gio, GLib, Gtk
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 COMMIT = "dev"
 APP_ID = "io.github.aparedero.CaffeineMint"
 PROFILE = "github.com/aparedero"
@@ -72,6 +72,8 @@ SPANISH = {
         "Arrancar desactivado, o desactivar la instancia abierta",
     "Keep the computer awake, also with the lid closed":
         "Mantener el equipo activo, también con la tapa cerrada",
+    "Keep the computer awake, but suspend when the lid is closed":
+        "Mantener el equipo activo, pero suspender al cerrar la tapa",
     "The system refused to ignore the lid": "El sistema se ha negado a ignorar la tapa",
     "Close the running instance": "Cerrar la instancia abierta",
     "Show the version": "Mostrar la versión",
@@ -245,6 +247,7 @@ class App(Gtk.Application):
         for name, description in (
             ("on", _("Keep the computer awake (default)")),
             ("lid", _("Keep the computer awake, also with the lid closed")),
+            ("no-lid", _("Keep the computer awake, but suspend when the lid is closed")),
             ("off", _("Start switched off, or switch off the running instance")),
             ("quit", _("Close the running instance")),
             ("version", _("Show the version")),
@@ -279,7 +282,9 @@ class App(Gtk.Application):
         elif options.contains("off"):
             self.switch_off()
         else:
-            if options.contains("lid"):
+            if options.contains("no-lid"):
+                self.lid_check.set_active(False)
+            elif options.contains("lid"):
                 self.lid_check.set_active(True)
             self.switch_on()
         return 0
@@ -300,7 +305,7 @@ class App(Gtk.Application):
         self.check_handler = self.check.connect("toggled", lambda _item: self.toggle())
         menu.append(self.check)
         menu.append(Gtk.MenuItem(label=_("Keep awake for"), submenu=durations))
-        self.lid_check = Gtk.CheckMenuItem(label=_("Stay awake with the lid closed"))
+        self.lid_check = Gtk.CheckMenuItem(label=_("Stay awake with the lid closed"), active=True)
         self.lid_check.connect("toggled", lambda _item: self.update_lid())
         menu.append(self.lid_check)
         menu.append(Gtk.SeparatorMenuItem())

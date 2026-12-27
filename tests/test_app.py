@@ -23,75 +23,6 @@ POWER = caffeine_mint.POWER_SCHEMA
 
 
 class SessionTest(unittest.TestCase):
-    def setUp(self):
-        self.session = subprocess.Popen(
-            [sys.executable, os.path.join(HERE, "fake_session.py")],
-            stdout=subprocess.PIPE, bufsize=0)
-        self.addCleanup(self.session.stdout.close)
-        self.addCleanup(self.session.wait)
-        self.addCleanup(self.session.kill)
-        self.assert_next("ready")
-
-    def start(self, *options):
-        app = subprocess.Popen([*APP, *options])
-        self.addCleanup(app.wait)
-        self.addCleanup(app.kill)
-        return app
-
-    def send(self, *options):
-        subprocess.run([*APP, *options], timeout=20, check=True)
-
-    def assert_next(self, expected):
-        ready, _, _ = select.select([self.session.stdout], [], [], 20)
-        self.assertTrue(ready, f"timed out waiting for {expected!r}")
-        self.assertEqual(self.session.stdout.readline().decode().strip(), expected)
-
-    def assert_silent(self):
-        ready, _, _ = select.select([self.session.stdout], [], [], 2)
-        self.assertFalse(ready)
-
-
-class CommandLineTest(SessionTest):
-    def test_starts_on(self):
-        app = self.start()
-        self.assert_next(SUSPEND_AND_IDLE)
-        self.send("--off")
-        self.assert_next(RELEASED)
-        self.send("--on")
-        self.assert_next(SUSPEND_AND_IDLE)
-        self.send("--quit")
-        self.assert_next(RELEASED)
-        self.assertEqual(app.wait(timeout=20), 0)
-
-    def test_starts_off(self):
-        app = self.start("--off")
-        self.assert_silent()
-        self.send("--on")
-        self.assert_next(SUSPEND_AND_IDLE)
-        app.terminate()
-        self.assert_next(RELEASED)
-        self.assertEqual(app.wait(timeout=20), 0)
-
-    def test_only_one_instance_runs(self):
-        first = self.start()
-        self.assert_next(SUSPEND_AND_IDLE)
-        others = [self.start() for _ in range(4)]
-        self.assertEqual([other.wait(timeout=20) for other in others], [0] * 4)
-        self.assertIsNone(first.poll())
-        self.assert_silent()
-
-    def test_simultaneous_starts_leave_one_instance(self):
-        apps = [self.start() for _ in range(5)]
-        self.assert_next(SUSPEND_AND_IDLE)
-        self.assert_silent()
-        self.assertEqual(sum(app.poll() is None for app in apps), 1)
-
-    def test_version(self):
-        result = subprocess.run([*APP, "--version"], capture_output=True, text=True, check=True)
-        self.assertRegex(result.stdout, r"^Caffeine Mint \d+\.\d+\.\d+ \([\w-]+\)\n$")
-
-
-class LidTest(SessionTest):
     """Uses temporary settings and a fake logind."""
 
     def setUp(self):
@@ -109,9 +40,78 @@ class LidTest(SessionTest):
         })
         environment.start()
         self.addCleanup(environment.stop)
-        super().setUp()
         subprocess.run(["gsettings", "set", POWER, "lid-close-battery-action", "hibernate"], check=True)
+        self.session = subprocess.Popen(
+            [sys.executable, os.path.join(HERE, "fake_session.py")],
+            stdout=subprocess.PIPE, bufsize=0)
+        self.addCleanup(self.session.stdout.close)
+        self.addCleanup(self.session.wait)
+        self.addCleanup(self.session.kill)
+        self.assert_next("ready")
 
+    def start(self, *options):
+        app = subprocess.Popen([*APP, *options])
+        self.addCleanup(app.wait)
+        self.addCleanup(app.kill)
+        return app
+
+    def send(self, *options):
+        subprocess.run([*APP, *options], timeout=20, check=True)
+
+    def assert_next(self, *expected):
+        received = []
+        for _ in expected:
+            ready, _, _ = select.select([self.session.stdout], [], [], 20)
+            self.assertTrue(ready, f"timed out waiting for {expected}, got {received}")
+            received.append(self.session.stdout.readline().decode().strip())
+        self.assertCountEqual(received, expected)
+
+    def assert_silent(self):
+        ready, _, _ = select.select([self.session.stdout], [], [], 2)
+        self.assertFalse(ready)
+
+
+class CommandLineTest(SessionTest):
+    def test_starts_on(self):
+        app = self.start()
+        self.assert_next(SUSPEND_AND_IDLE, LID)
+        self.send("--off")
+        self.assert_next(RELEASED, LID_RELEASED)
+        self.send("--on")
+        self.assert_next(SUSPEND_AND_IDLE, LID)
+        self.send("--quit")
+        self.assert_next(RELEASED, LID_RELEASED)
+        self.assertEqual(app.wait(timeout=20), 0)
+
+    def test_starts_off(self):
+        app = self.start("--off")
+        self.assert_silent()
+        self.send("--on")
+        self.assert_next(SUSPEND_AND_IDLE, LID)
+        app.terminate()
+        self.assert_next(RELEASED, LID_RELEASED)
+        self.assertEqual(app.wait(timeout=20), 0)
+
+    def test_only_one_instance_runs(self):
+        first = self.start()
+        self.assert_next(SUSPEND_AND_IDLE, LID)
+        others = [self.start() for _ in range(4)]
+        self.assertEqual([other.wait(timeout=20) for other in others], [0] * 4)
+        self.assertIsNone(first.poll())
+        self.assert_silent()
+
+    def test_simultaneous_starts_leave_one_instance(self):
+        apps = [self.start() for _ in range(5)]
+        self.assert_next(SUSPEND_AND_IDLE, LID)
+        self.assert_silent()
+        self.assertEqual(sum(app.poll() is None for app in apps), 1)
+
+    def test_version(self):
+        result = subprocess.run([*APP, "--version"], capture_output=True, text=True, check=True)
+        self.assertRegex(result.stdout, r"^Caffeine Mint \d+\.\d+\.\d+ \([\w-]+\)\n$")
+
+
+class LidTest(SessionTest):
     def actions(self):
         return [
             subprocess.run(["gsettings", "get", POWER, f"lid-close-{source}-action"],
@@ -124,35 +124,37 @@ class LidTest(SessionTest):
             time.sleep(0.1)
         self.assertEqual(self.actions(), list(expected))
 
-    def start_with_lid(self):
-        app = self.start("--lid")
-        self.assert_next(SUSPEND_AND_IDLE)
-        self.assert_next(LID)
-        self.assert_actions("nothing", "nothing")
-        return app
-
-    def test_lid_is_left_alone_by_default(self):
+    def test_lid_is_ignored_while_on(self):
         self.start()
-        self.assert_next(SUSPEND_AND_IDLE)
-        self.assert_silent()
-        self.assertEqual(self.actions(), ["suspend", "hibernate"])
-
-    def test_lid_follows_the_switch(self):
-        self.start_with_lid()
+        self.assert_next(SUSPEND_AND_IDLE, LID)
+        self.assert_actions("nothing", "nothing")
         self.send("--off")
-        self.assert_next(LID_RELEASED)
-        self.assert_next(RELEASED)
+        self.assert_next(LID_RELEASED, RELEASED)
         self.assert_actions("suspend", "hibernate")
         self.assertFalse(os.path.exists(self.state))
         self.send("--on")
-        self.assert_next(SUSPEND_AND_IDLE)
-        self.assert_next(LID)
+        self.assert_next(SUSPEND_AND_IDLE, LID)
         self.send("--quit")
+        self.assert_next(LID_RELEASED, RELEASED)
+        self.assert_actions("suspend", "hibernate")
+
+    def test_no_lid(self):
+        self.start("--no-lid")
+        self.assert_next(SUSPEND_AND_IDLE)
+        self.assert_silent()
+        self.assertEqual(self.actions(), ["suspend", "hibernate"])
+        self.send("--lid")
+        self.assert_next(LID)
+        self.assert_actions("nothing", "nothing")
+        self.send("--no-lid")
         self.assert_next(LID_RELEASED)
         self.assert_actions("suspend", "hibernate")
 
     def test_lid_is_restored_after_a_crash(self):
-        self.start_with_lid().kill()
+        app = self.start()
+        self.assert_next(SUSPEND_AND_IDLE, LID)
+        self.assert_actions("nothing", "nothing")
+        app.kill()
         self.assert_next(LID_RELEASED)
         self.assert_actions("suspend", "hibernate")
 

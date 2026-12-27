@@ -5,7 +5,7 @@
 </p>
 
 Icono de bandeja para Cinnamon y GNOME. Mientras está activado, el equipo no se
-suspende ni bloquea la pantalla por inactividad.
+suspende ni bloquea la pantalla por inactividad ni al cerrar la tapa.
 
 [English](README.md)
 
@@ -35,23 +35,25 @@ Con «Mantener activo durante», en el menú, se desactiva solo al cabo de un ti
 
 ### Tapa del portátil
 
-Al cerrar la tapa, el portátil se suspende como siempre. Para evitarlo, marca
-«Seguir activo con la tapa cerrada» en el menú. Hay que marcarlo cada vez que se
-abre Caffeine Mint. Desactívalo antes de guardar el portátil en una mochila, porque
-podría sobrecalentarse.
+El portátil sigue encendido con la tapa cerrada. Desactiva Caffeine Mint antes de
+guardarlo en una mochila, porque podría sobrecalentarse.
 
-En Cinnamon, esta opción cambia a «No hacer nada» la acción de la tapa en la
+Si prefieres que se suspenda al cerrar la tapa, desmarca «Seguir activo con la tapa
+cerrada» en el menú o ábrelo con `--no-lid`. La opción del menú vuelve a estar
+marcada la próxima vez que se abre Caffeine Mint.
+
+En Cinnamon, ignorar la tapa cambia a «No hacer nada» la acción de la tapa en la
 configuración de energía. El ajuste anterior vuelve al desactivar Caffeine Mint o
 salir. Si se va la luz, abre de nuevo Caffeine Mint para recuperarlo.
 
 ### Línea de órdenes
 
-    caffeine-mint          # abrir y activar
-    caffeine-mint --lid    # lo mismo, ignorando la tapa
-    caffeine-mint --off    # abrir desactivado
-    caffeine-mint --quit   # salir
+    caffeine-mint             # abrir y activar
+    caffeine-mint --no-lid    # lo mismo, pero suspender al cerrar la tapa
+    caffeine-mint --off       # abrir desactivado
+    caffeine-mint --quit      # salir
 
-Si Caffeine Mint ya está abierto, `--lid` y `--off` cambian su estado.
+Si Caffeine Mint ya está abierto, `--lid`, `--no-lid` y `--off` cambian su estado.
 
 Está en español e inglés, y usa el idioma del sistema. Para cambiarlo:
 
